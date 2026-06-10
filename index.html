@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A6BB0" />
+  <title>Upper Body Trainer</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UB Trainer" />
+
+  <style>
+  /* ============ Design-Tokens (mobile-first, Dark Theme) ============ */
+  :root{
+    --brand:#1A6BB0; --brand-2:#58A6E6; --brand-3:#87BFED;
+    --bg:#0f141a; --surface:#171f29; --surface-2:#1f2a37; --line:#2a3645;
+    --text:#eef3f8; --muted:#9fb0c2; --ok:#36c07a; --warn:#e8a13a;
+    --radius:14px; --tabbar-h:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.45;
+    padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+  .app-header{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;
+    justify-content:space-between;gap:8px;padding:14px 16px;
+    padding-top:calc(14px + env(safe-area-inset-top));
+    background:linear-gradient(135deg,var(--brand),#0c4f86);
+    box-shadow:0 2px 10px rgba(0,0,0,.4);
+  }
+  .app-header h1{font-size:1.15rem;margin:0;font-weight:600;}
+  .badge{background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px;font-size:.78rem;white-space:nowrap;}
+  .view{padding:16px;max-width:760px;margin:0 auto;}
+  h2{font-size:1.05rem;margin:18px 0 10px;}
+  h3{font-size:.95rem;margin:0 0 4px;}
+  p{margin:6px 0;}
+  .muted{color:var(--muted);font-size:.85rem;}
+  .hidden{display:none !important;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .pill{display:inline-block;background:var(--surface-2);color:var(--brand-3);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.72rem;margin:2px 4px 2px 0;}
+  .pill.muscle{color:var(--brand-2);}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:10px;padding:10px 14px;font-size:.9rem;font-family:inherit;cursor:pointer;transition:filter .15s;}
+  .btn:active{filter:brightness(1.2);}
+  .btn.primary{background:var(--brand);border-color:var(--brand);font-weight:600;}
+  .btn.ghost{background:transparent;}
+  .btn.small{padding:7px 10px;font-size:.82rem;}
+  .btn.wide{width:100%;margin-top:10px;}
+  .btn.ok{background:var(--ok);border-color:var(--ok);}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+  label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px;}
+  input,select,textarea{width:100%;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1rem;font-family:inherit;}
+  input[type="number"]{text-align:center;}
+  .daypick{display:flex;gap:8px;margin-bottom:14px;}
+  .daypick .btn{flex:1;}
+  .daypick .btn.active{background:var(--brand);border-color:var(--brand);font-weight:600;}
+  .set-grid{display:grid;grid-template-columns:34px 1fr 1fr 44px;gap:8px;align-items:center;margin-top:8px;}
+  .set-grid .head{font-size:.72rem;color:var(--muted);text-align:center;}
+  .set-no{text-align:center;color:var(--muted);font-size:.85rem;}
+  .set-grid input{padding:9px 4px;}
+  .chk{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-size:1rem;cursor:pointer;}
+  .chk.done{background:var(--ok);border-color:var(--ok);}
+  .suggest{font-size:.8rem;color:var(--brand-2);margin-top:6px;}
+  .target{font-size:.82rem;color:var(--muted);margin-top:2px;}
+  .weekgrid{display:flex;gap:8px;}
+  .weekgrid .day{flex:1;text-align:center;padding:12px 4px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:.85rem;}
+  .weekgrid .day.done{background:rgba(54,192,122,.18);border-color:var(--ok);}
+  .weekgrid .day b{display:block;font-size:1.1rem;}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;}
+  th{color:var(--muted);font-weight:600;}
+  canvas{width:100%;height:220px;display:block;background:var(--surface-2);border-radius:10px;}
+  .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));}
+  .tab{flex:1;background:none;border:none;color:var(--muted);font-size:.68rem;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:6px 2px;}
+  .tab span{font-size:1.25rem;}
+  .tab.active{color:var(--brand-2);}
+  .timer-overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:24px;}
+  .timer-card{background:var(--surface);border:1px solid var(--brand);border-radius:18px;padding:26px;text-align:center;width:100%;max-width:340px;}
+  .timer-label{color:var(--muted);margin:0;}
+  .timer-display{font-size:3.4rem;font-weight:700;letter-spacing:2px;margin:10px 0;font-variant-numeric:tabular-nums;}
+  .timer-display.flash{color:var(--ok);animation:flash .5s ease-in-out 4;}
+  @keyframes flash{50%{opacity:.25;}}
+  .timer-buttons{display:flex;gap:10px;justify-content:center;margin-bottom:6px;}
+  .note{background:var(--surface-2);border-left:3px solid var(--brand-2);padding:10px 12px;border-radius:8px;font-size:.85rem;}
+  ul.tight{margin:6px 0;padding-left:20px;}
+  ul.tight li{margin:3px 0;}
+  .warmup li{margin:4px 0;}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1 id="header-title">Upper Body Trainer</h1>
+    <span id="header-week" class="badge"></span>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <div id="timer-overlay" class="timer-overlay hidden" aria-hidden="true">
+    <div class="timer-card">
+      <p class="timer-label">Satzpause</p>
+      <div id="timer-display" class="timer-display">01:30</div>
+      <div class="timer-buttons">
+        <button class="btn small" data-timer="-15">−15 s</button>
+        <button class="btn small" data-timer="+15">+15 s</button>
+      </div>
+      <button id="timer-stop" class="btn primary wide">Fertig</button>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab" data-route="plan"><span>🗓️</span>Plan</button>
+    <button class="tab" data-route="workout"><span>🏋️</span>Training</button>
+    <button class="tab" data-route="progress"><span>📈</span>Fortschritt</button>
+    <button class="tab" data-route="library"><span>📚</span>Übungen</button>
+    <button class="tab" data-route="data"><span>⚙️</span>Daten</button>
+  </nav>
+
+  <script>
+  /* ================================================================
+     Gesamter App-Code (data + storage + chart + progression + app)
+     ================================================================ */
+
+  /* ---------- Standard-Nutzerprofil ---------- */
+  const DEFAULT_PROFILE = {
+    age:23, sex:"männlich", focus:"Oberkörper (Hypertrophie & Kraft)",
+    daysPerWeek:3, sessionMinutes:60, location:"Fitnessstudio (volle Ausstattung)",
+    experience:"Wiedereinstieg nach 3 Jahren Pause",
+    startDate:new Date().toISOString().slice(0,10)
+  };
+
+  /* ---------- Übungsbibliothek ---------- */
+  const EXERCISES = {
+    bb_bench:{name:"Bankdrücken (Langhantel)",type:"compound",unit:"reps",muscles:["Brust","vordere Schulter","Trizeps"],rep:[6,8],inc:2.5,rest:165,desc:"Flach auf der Bank, Schulterblätter zusammen und nach unten. Stange kontrolliert zur unteren Brust senken (Ellbogen ~45–60°), dann kraftvoll nach oben drücken. Exzentrik betont, kein Abfälschen."},
+    bb_row:{name:"Langhantelrudern vorgebeugt",type:"compound",unit:"reps",muscles:["mittlerer Rücken","Latissimus","hintere Schulter"],rep:[8,10],inc:2.5,rest:135,desc:"Hüfte beugen (~45° Oberkörper), Rücken neutral. Stange zum unteren Brustkorb/Bauch ziehen, Schulterblätter zusammenführen, kontrolliert ablassen."},
+    db_incline:{name:"Schrägbankdrücken (Kurzhanteln)",type:"compound",unit:"reps",muscles:["obere Brust","vordere Schulter"],rep:[8,10],inc:2,rest:120,desc:"Bank ~30°. Kurzhanteln auf Höhe der oberen Brust, kontrolliert nach oben drücken ohne Hanteln zusammenzuschlagen, exzentrisch langsam senken."},
+    lat_pulldown_wide:{name:"Latzug breit",type:"compound",unit:"reps",muscles:["Latissimus","mittlerer Rücken"],rep:[10,12],inc:2.5,rest:105,desc:"Breiter Griff, Brust raus. Stange zur oberen Brust ziehen, Ellbogen nach unten/hinten, Lat aktiv anspannen, kontrolliert zurückführen."},
+    db_lateral:{name:"Seitheben (Kurzhanteln)",type:"isolation",unit:"reps",muscles:["seitliche Schulter"],rep:[12,15],inc:1,rest:75,desc:"Leicht vorgebeugt, minimal angewinkelte Arme seitlich bis Schulterhöhe heben, kleinen Finger leicht führen, betont langsam absenken. Kein Schwung."},
+    ez_curl:{name:"SZ-Curl (Bizeps)",type:"isolation",unit:"reps",muscles:["Bizeps"],rep:[10,12],inc:1.25,rest:75,desc:"Ellbogen am Körper fixiert, SZ-Stange ohne Schwung beugen, oben kurz anspannen, exzentrisch langsam senken."},
+    tri_pushdown:{name:"Trizeps-Pushdown (Kabel)",type:"isolation",unit:"reps",muscles:["Trizeps"],rep:[10,12],inc:1.25,rest:75,desc:"Oberarme fixiert, Seil/Stange nach unten strecken, unten kurz halten, kontrolliert zurück."},
+    plank:{name:"Unterarmstütz (Plank)",type:"isolation",unit:"sec",muscles:["Core"],rep:[30,60],inc:0,rest:60,desc:"Unterarme unter den Schultern, Körper bildet eine Linie, Bauch und Gesäß anspannen, nicht durchhängen."},
+    pullup:{name:"Klimmzüge (bei Bedarf Latzug)",type:"compound",unit:"reps",muscles:["Latissimus","Bizeps","mittlerer Rücken"],rep:[6,10],inc:2.5,rest:150,desc:"Schulterbreiter bis breiter Obergriff. Aus voller Streckung hochziehen bis Kinn über die Stange, kontrolliert absenken. Falls noch zu schwer: assistiert oder Latzug."},
+    db_shoulder_press:{name:"Schulterdrücken (Kurzhanteln)",type:"compound",unit:"reps",muscles:["vordere Schulter","seitliche Schulter","Trizeps"],rep:[6,10],inc:2,rest:120,desc:"Aufrecht sitzend, Kurzhanteln auf Ohrhöhe, gerade nach oben drücken ohne ins Hohlkreuz zu fallen, kontrolliert senken."},
+    chest_press_machine:{name:"Brustpresse (Maschine)",type:"compound",unit:"reps",muscles:["Brust","vordere Schulter","Trizeps"],rep:[8,12],inc:2.5,rest:105,desc:"Griffe auf Brusthöhe einstellen, kontrolliert nach vorn drücken, Brust anspannen, langsame Exzentrik."},
+    cable_row_narrow:{name:"Kabelrudern (enger Griff)",type:"compound",unit:"reps",muscles:["mittlerer Rücken","Latissimus"],rep:[10,12],inc:2.5,rest:105,desc:"Aufrecht, Brust raus, Griff zum Bauch ziehen, Schulterblätter zusammenführen, kontrolliert zurück, kein Zurücklehnen mit Schwung."},
+    reverse_fly:{name:"Reverse Flys",type:"isolation",unit:"reps",muscles:["hintere Schulter","oberer Rücken"],rep:[12,15],inc:1,rest:75,desc:"Vorgebeugt oder an der Maschine, Arme leicht gebeugt seitlich öffnen, hintere Schulter anspannen, langsam zurück."},
+    hammer_curl:{name:"Hammer-Curls",type:"isolation",unit:"reps",muscles:["Bizeps","Unterarm"],rep:[10,12],inc:1.25,rest:75,desc:"Neutraler Griff (Handflächen zueinander), ohne Schwung beugen, oben anspannen, kontrolliert senken."},
+    overhead_tri:{name:"Trizepsstrecken über Kopf (Kabel)",type:"isolation",unit:"reps",muscles:["Trizeps"],rep:[10,12],inc:1.25,rest:75,desc:"Seil über Kopf, Oberarme fixiert, Arme nach oben strecken, langsame Dehnung in der Exzentrik."},
+    wrist_curl:{name:"Handgelenk-Curls",type:"isolation",unit:"reps",muscles:["Unterarm"],rep:[12,15],inc:1,rest:60,desc:"Unterarme aufgelegt, nur die Handgelenke beugen und strecken, voller Bewegungsumfang, kontrolliert."},
+    hanging_knee_raise:{name:"Hängendes Knieheben",type:"isolation",unit:"reps",muscles:["Core"],rep:[10,15],inc:0,rest:60,desc:"An der Stange hängend Knie kontrolliert zur Brust ziehen, Becken leicht einrollen, ohne Schwung absenken."},
+    bb_incline:{name:"Schrägbankdrücken (Langhantel)",type:"compound",unit:"reps",muscles:["obere Brust","vordere Schulter","Trizeps"],rep:[8,10],inc:2.5,rest:135,desc:"Bank ~30°, Stange zur oberen Brust senken, kontrolliert drücken, Schulterblätter fixiert."},
+    machine_row:{name:"Maschinen-/T-Bar-Rudern",type:"compound",unit:"reps",muscles:["mittlerer Rücken","Latissimus"],rep:[8,10],inc:2.5,rest:120,desc:"Brust am Pad, Griffe kräftig zum Körper ziehen, Schulterblätter zusammen, langsame Exzentrik."},
+    arnold_press:{name:"Arnold Press",type:"compound",unit:"reps",muscles:["vordere Schulter","seitliche Schulter"],rep:[10,12],inc:1.5,rest:105,desc:"Start mit Handflächen zum Körper, beim Drücken rotieren bis Handflächen nach vorn, kontrolliert wieder zurück."},
+    lat_pulldown_narrow:{name:"Latzug eng/neutral",type:"compound",unit:"reps",muscles:["Latissimus","Bizeps"],rep:[10,12],inc:2.5,rest:105,desc:"Neutraler/enger Griff, zur oberen Brust ziehen, Lat fokussiert anspannen, kontrolliert zurück."},
+    cable_lateral:{name:"Seitheben am Kabel",type:"isolation",unit:"reps",muscles:["seitliche Schulter"],rep:[12,15],inc:1,rest:75,desc:"Kabel von unten/hinter dem Körper, Arm seitlich bis Schulterhöhe führen, betont langsam absenken, konstante Spannung."},
+    face_pull:{name:"Face Pulls",type:"isolation",unit:"reps",muscles:["hintere Schulter","oberer Rücken"],rep:[15,15],inc:1,rest:75,desc:"Seil auf Gesichtshöhe, zum Gesicht ziehen, Ellbogen hoch, außenrotieren, kurz halten, langsam zurück."},
+    cable_curl:{name:"Bizeps-Curl am Kabel",type:"isolation",unit:"reps",muscles:["Bizeps"],rep:[10,12],inc:1.25,rest:75,desc:"Konstante Kabelspannung, Ellbogen fixiert, ohne Schwung beugen, oben anspannen, langsam senken."},
+    dips:{name:"Dips (Barren)",type:"compound",unit:"reps",muscles:["Brust","Trizeps","vordere Schulter"],rep:[8,12],inc:2.5,rest:120,desc:"Leichte Vorlage betont die Brust, aufrecht den Trizeps. Kontrolliert bis ~90° Ellbogen senken, hochdrücken. Bei Bedarf assistiert."},
+    cable_crunch:{name:"Kabel-Crunch",type:"isolation",unit:"reps",muscles:["Core"],rep:[12,15],inc:2.5,rest:60,desc:"Kniend, Seil im Nacken, Bauch einrollen (Wirbel für Wirbel), kurz anspannen, kontrolliert aufrichten."}
+  };
+
+  /* ---------- Aufwärmroutine ---------- */
+  const WARMUP = [
+    "2–3 Min. lockeres Cardio (Rudergerät, Crosstrainer oder Seilspringen)",
+    "Armkreisen vor/zurück – je 10 Wiederholungen",
+    "Schulter-Außenrotation mit leichtem Band – 2×15",
+    "Band-Pull-Aparts – 2×15",
+    "Cat-Cow / Brustwirbelsäulen-Mobilisation – 8 Wiederholungen",
+    "1–2 leichte Aufwärmsätze der ersten Hauptübung (ca. 50 % und 70 % des Arbeitsgewichts)"
+  ];
+
+  /* ---------- 3er Upper-Body-Split ---------- */
+  const PLAN = [
+    {id:"A",title:"Tag A – Horizontal (Brust & Rücken)",focus:"Schwerpunkt: Druck & Zug in der Horizontalen",exercises:[
+      {ex:"bb_bench",baseSets:3},{ex:"bb_row",baseSets:3},{ex:"db_incline",baseSets:3},
+      {ex:"lat_pulldown_wide",baseSets:3},{ex:"db_lateral",baseSets:3},{ex:"ez_curl",baseSets:2},
+      {ex:"tri_pushdown",baseSets:2},{ex:"plank",baseSets:3}]},
+    {id:"B",title:"Tag B – Vertikal (Überkopf & Klimmzug)",focus:"Schwerpunkt: vertikaler Zug & Druck",exercises:[
+      {ex:"pullup",baseSets:3},{ex:"db_shoulder_press",baseSets:3},{ex:"chest_press_machine",baseSets:3},
+      {ex:"cable_row_narrow",baseSets:3},{ex:"reverse_fly",baseSets:3},{ex:"hammer_curl",baseSets:2},
+      {ex:"overhead_tri",baseSets:2},{ex:"wrist_curl",baseSets:2},{ex:"hanging_knee_raise",baseSets:3}]},
+    {id:"C",title:"Tag C – Mix & Schwachstellen",focus:"Schwerpunkt: obere Brust, Rückendichte, Schulter & Arme",exercises:[
+      {ex:"bb_incline",baseSets:3},{ex:"machine_row",baseSets:3},{ex:"arnold_press",baseSets:3},
+      {ex:"lat_pulldown_narrow",baseSets:3},{ex:"cable_lateral",baseSets:3},{ex:"face_pull",baseSets:3},
+      {ex:"cable_curl",baseSets:2},{ex:"dips",baseSets:2},{ex:"cable_crunch",baseSets:3}]}
+  ];
+
+  /* ---------- 8-Wochen-Periodisierung ---------- */
+  const WEEK_SCHEME = [
+    {week:1,phase:"Einführung",setDelta:-1,rir:"3 (sehr konservativ)",weightFactor:1.0,note:"Technik festigen, Gewichte bewusst leicht wählen. Ziel: sauberes Bewegungsgefühl."},
+    {week:2,phase:"Einführung",setDelta:-1,rir:"3",weightFactor:1.0,note:"Gleiches Volumen, Last leicht steigern wenn Technik sitzt."},
+    {week:3,phase:"Aufbau",setDelta:0,rir:"2–3",weightFactor:1.0,note:"Volumen steigt auf Basisniveau. Progression aktiv nutzen."},
+    {week:4,phase:"Aufbau",setDelta:0,rir:"2–3",weightFactor:1.0,note:"Lasten weiter konsequent steigern."},
+    {week:5,phase:"Intensivierung",setDelta:1,rir:"2",weightFactor:1.0,note:"Ein zusätzlicher Satz pro Übung – näher ans Muskelversagen."},
+    {week:6,phase:"Intensivierung",setDelta:1,rir:"2",weightFactor:1.0,note:"Hohes Volumen, Erholung & Schlaf priorisieren."},
+    {week:7,phase:"Peak",setDelta:1,rir:"1–2",weightFactor:1.0,note:"Höchste Belastung des Zyklus. Grundübungen konservativ (RIR 2)."},
+    {week:8,phase:"Deload",setDelta:-1,rir:"3–4",weightFactor:0.9,note:"Erholungswoche: Volumen reduziert, Last ~10 % runter. Bewegung statt Belastung."}
+  ];
+  function getWeekScheme(week){const w=((week-1)%8+8)%8;return WEEK_SCHEME[w];}
+  function appliedSets(baseSets,week){const s=getWeekScheme(week);return Math.max(1,baseSets+s.setDelta);}
+
+  /* ---------- Persistenz (localStorage) ---------- */
+  const STORAGE_KEY = "ubtrainer.v1";
+  function defaultState(){
+    return {version:1,profile:{...DEFAULT_PROFILE},
+      settings:{currentWeek:1,soundOn:true,autoStartTimer:true},sessions:[]};
+  }
+  function loadState(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return defaultState();
+      const p=JSON.parse(raw);const base=defaultState();
+      return {...base,...p,profile:{...base.profile,...(p.profile||{})},
+        settings:{...base.settings,...(p.settings||{})},
+        sessions:Array.isArray(p.sessions)?p.sessions:[]};
+    }catch(e){console.warn("State-Fehler, Standard genutzt.",e);return defaultState();}
+  }
+  function saveState(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
+  function exportState(s){
+    const data=JSON.stringify(s,null,2);
+    const blob=new Blob([data],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");
+    a.href=url;a.download=`ubtrainer-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  }
+  function importStateFromFile(file){
+    return new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=()=>{try{
+        const p=JSON.parse(r.result);
+        if(!p||typeof p!=="object")throw new Error("Ungültig");
+        const base=defaultState();
+        res({...base,...p,profile:{...base.profile,...(p.profile||{})},
+          settings:{...base.settings,...(p.settings||{})},
+          sessions:Array.isArray(p.sessions)?p.sessions:[]});
+      }catch(e){rej(e);}};
+      r.onerror=()=>rej(r.error);r.readAsText(file);
+    });
+  }
+
+  /* ---------- Liniendiagramm (Canvas, ohne Bibliothek) ---------- */
+  function drawLineChart(canvas,points,opts={}){
+    const dpr=window.devicePixelRatio||1;
+    const cssW=canvas.clientWidth||320,cssH=canvas.clientHeight||220;
+    canvas.width=cssW*dpr;canvas.height=cssH*dpr;
+    const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+    const padL=38,padR=14,padT=16,padB=28;
+    const plotW=cssW-padL-padR,plotH=cssH-padT-padB;
+    if(!points||points.length===0){
+      ctx.fillStyle="#9fb0c2";ctx.font="13px 'Segoe UI',sans-serif";ctx.textAlign="center";
+      ctx.fillText("Noch keine Daten vorhanden.",cssW/2,cssH/2);return;
+    }
+    const ys=points.map(p=>p.y);let minY=Math.min(...ys),maxY=Math.max(...ys);
+    if(minY===maxY){minY-=1;maxY+=1;}const rangeY=maxY-minY;
+    const xAt=i=>padL+(points.length===1?plotW/2:(i/(points.length-1))*plotW);
+    const yAt=v=>padT+plotH-((v-minY)/rangeY)*plotH;
+    ctx.strokeStyle="#2a3645";ctx.fillStyle="#9fb0c2";
+    ctx.font="10px 'Segoe UI',sans-serif";ctx.textAlign="right";ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){const val=minY+(rangeY*i)/4;const y=yAt(val);
+      ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(cssW-padR,y);ctx.stroke();
+      ctx.fillText(val.toFixed(opts.decimals??0),padL-6,y+3);}
+    ctx.strokeStyle=opts.color||"#58A6E6";ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.beginPath();
+    points.forEach((p,i)=>{const x=xAt(i),y=yAt(p.y);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();
+    ctx.fillStyle=opts.color||"#58A6E6";
+    points.forEach((p,i)=>{ctx.beginPath();ctx.arc(xAt(i),yAt(p.y),3.2,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle="#9fb0c2";ctx.textAlign="center";
+    const step=Math.max(1,Math.ceil(points.length/5));
+    points.forEach((p,i)=>{if(i%step===0||i===points.length-1)ctx.fillText(p.x,xAt(i),cssH-9);});
+  }
+
+  /* ---------- Progressionslogik (Double Progression) ---------- */
+  function lastEntryForExercise(state,exId){
+    for(let i=state.sessions.length-1;i>=0;i--){
+      const entry=state.sessions[i].entries.find(e=>e.exId===exId);
+      if(entry&&entry.sets.some(s=>s.done&&(s.reps>0||s.weight>0)))
+        return {session:state.sessions[i],entry};
+    }
+    return null;
+  }
+  function suggestNext(state,exId){
+    const ex=EXERCISES[exId];const[minR,maxR]=ex.rep;
+    const last=lastEntryForExercise(state,exId);
+    if(!last){const u=ex.unit==="sec"?"Sek.":"Wdh.";
+      return {text:`Erste Einheit: mit kontrollierbarem Gewicht starten, Ziel ${minR}–${maxR} ${u} bei RIR ${getWeekScheme(state.settings.currentWeek).rir}.`,weight:"",reps:minR};}
+    const doneSets=last.entry.sets.filter(s=>s.done);
+    const weights=doneSets.map(s=>Number(s.weight)||0);
+    const topWeight=Math.max(...weights,0);
+    const allHitTop=doneSets.length>0&&doneSets.every(s=>(Number(s.reps)||0)>=maxR);
+    const u=ex.unit==="sec"?"Sek.":"Wdh.";
+    if(ex.unit==="sec"){
+      if(allHitTop)return {text:`Top! Dauer steigern: Ziel ${maxR+10} ${u} pro Satz.`,weight:"",reps:maxR+10};
+      return {text:`Letztes Mal bis ${Math.max(...doneSets.map(s=>+s.reps||0))} ${u}. Ziel: ${maxR} ${u} halten.`,weight:"",reps:maxR};
+    }
+    if(allHitTop&&topWeight>0){const next=+(topWeight+ex.inc).toFixed(2);
+      return {text:`Zielbereich erreicht → Gewicht auf ${next} kg erhöhen, neu bei ${minR} ${u} starten.`,weight:next,reps:minR};}
+    const bestReps=Math.max(...doneSets.map(s=>+s.reps||0),0);
+    const targetReps=Math.min(maxR,bestReps+1);
+    return {text:`Gewicht ${topWeight>0?topWeight+" kg":"wie zuletzt"} halten, auf ${targetReps}–${maxR} ${u} steigern.`,weight:topWeight||"",reps:targetReps};
+  }
+
+  /* ---------- App (UI/Routing/Tracker/Timer) ---------- */
+  (()=>{
+    "use strict";
+    let state=loadState();
+    let currentRoute="plan",workoutDayId="A",draft=null,progressExId="bb_bench";
+    const view=document.getElementById("view");
+    const headerWeek=document.getElementById("header-week");
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function isoWeekKey(d=new Date()){
+      const date=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+      const day=date.getUTCDay()||7;date.setUTCDate(date.getUTCDate()+4-day);
+      const ys=new Date(Date.UTC(date.getUTCFullYear(),0,1));
+      const wk=Math.ceil(((date-ys)/86400000+1)/7);
+      return `${date.getUTCFullYear()}-W${String(wk).padStart(2,"0")}`;
+    }
+    function persist(){saveState(state);}
+    function refreshHeader(){const s=getWeekScheme(state.settings.currentWeek);
+      headerWeek.textContent=`Woche ${state.settings.currentWeek} · ${s.phase}`;}
+    function setRoute(route){currentRoute=route;
+      document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.route===route));
+      render();window.scrollTo(0,0);}
+    function render(){refreshHeader();
+      if(currentRoute==="plan")renderPlan();
+      else if(currentRoute==="workout")renderWorkout();
+      else if(currentRoute==="progress")renderProgress();
+      else if(currentRoute==="library")renderLibrary();
+      else if(currentRoute==="data")renderData();}
+    function formatRest(sec){return sec>=60?`${Math.round(sec/15)*15} s (${(sec/60).toFixed(1)} Min.)`:`${sec} s`;}
+
+    function weekOverviewHTML(){
+      const key=isoWeekKey();
+      const doneDays=new Set(state.sessions.filter(se=>se.weekKey===key).map(se=>se.day));
+      const cells=PLAN.map(d=>`<div class="day ${doneDays.has(d.id)?"done":""}"><b>${d.id}</b>${doneDays.has(d.id)?"✓ erledigt":"offen"}</div>`).join("");
+      return `<div class="card"><h3>Diese Woche (${doneDays.size}/3 erledigt)</h3><div class="weekgrid">${cells}</div></div>`;
+    }
+    function renderPlan(){
+      const s=getWeekScheme(state.settings.currentWeek);
+      let html=`<div class="note"><b>Trainingswoche ${state.settings.currentWeek} – ${s.phase}.</b><br>Ziel-RIR: ${s.rir} (Wiederholungen im Tank). ${esc(s.note)}</div>
+        ${weekOverviewHTML()}
+        <div class="card"><h3>Aufwärmen (jede Einheit, ca. 6–8 Min.)</h3><ul class="tight warmup">${WARMUP.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`;
+      PLAN.forEach(day=>{
+        html+=`<h2>${esc(day.title)}</h2><p class="muted">${esc(day.focus)}</p>`;
+        day.exercises.forEach(item=>{
+          const ex=EXERCISES[item.ex];const sets=appliedSets(item.baseSets,state.settings.currentWeek);
+          const unit=ex.unit==="sec"?"Sek.":"Wdh.";
+          const repTxt=ex.rep[0]===ex.rep[1]?`${ex.rep[0]}`:`${ex.rep[0]}–${ex.rep[1]}`;
+          html+=`<div class="card"><div class="card-head"><h3>${esc(ex.name)}</h3><span class="pill">${ex.type==="compound"?"Mehrgelenk":"Isolation"}</span></div>
+            <p class="target"><b>${sets} Sätze</b> × ${repTxt} ${unit} · RIR ${s.rir} · Pause ${formatRest(ex.rest)}</p>
+            <div>${ex.muscles.map(m=>`<span class="pill muscle">${esc(m)}</span>`).join("")}</div></div>`;
+        });
+      });
+      view.innerHTML=html;
+    }
+    function startDraft(dayId){
+      workoutDayId=dayId;const day=PLAN.find(d=>d.id===dayId);
+      draft={day:dayId,date:new Date().toISOString(),weekNo:state.settings.currentWeek,weekKey:isoWeekKey(),
+        entries:day.exercises.map(item=>{
+          const sets=appliedSets(item.baseSets,state.settings.currentWeek);
+          const sug=suggestNext(state,item.ex);
+          return {exId:item.ex,sets:Array.from({length:sets},()=>({weight:sug.weight!==""?sug.weight:"",reps:"",done:false}))};
+        })};
+    }
+    function renderWorkout(){
+      if(!draft||draft.day!==workoutDayId)startDraft(workoutDayId);
+      const w=getWeekScheme(state.settings.currentWeek);
+      let html=`<div class="daypick">${PLAN.map(d=>`<button class="btn ${d.id===workoutDayId?"active":""}" data-day="${d.id}">Tag ${d.id}</button>`).join("")}</div>
+        <div class="note">Woche ${state.settings.currentWeek} · ${w.phase} · Ziel-RIR ${w.rir}. Hake jeden erledigten Satz ab – der Pausen-Timer startet ${state.settings.autoStartTimer?"automatisch":"auf Knopfdruck"}.</div>
+        <div class="card"><h3>Aufwärmen zuerst</h3><ul class="tight warmup">${WARMUP.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+      draft.entries.forEach((entry,ei)=>{
+        const ex=EXERCISES[entry.exId];const unit=ex.unit==="sec"?"Sek.":"Wdh.";
+        const repTxt=ex.rep[0]===ex.rep[1]?`${ex.rep[0]}`:`${ex.rep[0]}–${ex.rep[1]}`;
+        const sug=suggestNext(state,entry.exId);
+        let rows=`<div class="set-grid"><div class="head">#</div><div class="head">kg</div><div class="head">${unit}</div><div class="head">✓</div></div>`;
+        entry.sets.forEach((set,si)=>{
+          rows+=`<div class="set-grid"><div class="set-no">${si+1}</div>
+            <input type="number" inputmode="decimal" step="0.5" min="0" data-w="${ei}-${si}" value="${set.weight}" placeholder="–" />
+            <input type="number" inputmode="numeric" step="1" min="0" data-r="${ei}-${si}" value="${set.reps}" placeholder="–" />
+            <button class="chk ${set.done?"done":""}" data-chk="${ei}-${si}" data-rest="${ex.rest}">${set.done?"✓":""}</button></div>`;
+        });
+        html+=`<div class="card"><div class="card-head"><h3>${esc(ex.name)}</h3><span class="pill">${ex.type==="compound"?"Mehrgelenk":"Isolation"}</span></div>
+          <p class="target">Ziel: ${entry.sets.length} × ${repTxt} ${unit} · Pause ${formatRest(ex.rest)}</p>
+          <p class="suggest">💡 ${esc(sug.text)}</p>${rows}</div>`;
+      });
+      const done=draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+      const total=draft.entries.reduce((a,e)=>a+e.sets.length,0);
+      html+=`<button id="finish" class="btn primary wide">Einheit speichern (${done}/${total} Sätze)</button>`;
+      view.innerHTML=html;
+    }
+    function renderProgress(){
+      const exIds=Object.keys(EXERCISES);
+      view.innerHTML=`<label for="prog-ex">Übung auswählen</label>
+        <select id="prog-ex">${exIds.map(id=>`<option value="${id}" ${id===progressExId?"selected":""}>${esc(EXERCISES[id].name)}</option>`).join("")}</select>
+        <div class="card" style="margin-top:12px;"><h3>Bestes Arbeitsgewicht pro Einheit</h3><canvas id="chart-weight"></canvas></div>
+        <div class="card"><h3>Geschätztes 1RM (Epley) pro Einheit</h3><canvas id="chart-1rm"></canvas></div>
+        <div class="card"><h3>Verlauf (letzte Einheiten)</h3><div id="prog-table"></div></div>`;
+      drawProgress();
+    }
+    function progressData(exId){
+      const ex=EXERCISES[exId];const rows=[];
+      state.sessions.forEach(se=>{
+        const entry=se.entries.find(e=>e.exId===exId);if(!entry)return;
+        const done=entry.sets.filter(s=>s.done&&(s.reps>0||s.weight>0));if(done.length===0)return;
+        const topWeight=Math.max(...done.map(s=>+s.weight||0));
+        const best=done.reduce((a,s)=>{const e1=(+s.weight||0)*(1+(+s.reps||0)/30);return e1>a.e1rm?{e1rm:e1,w:+s.weight||0,r:+s.reps||0}:a;},{e1rm:0,w:0,r:0});
+        rows.push({date:se.date.slice(0,10),label:se.date.slice(5,10),topWeight,e1rm:best.e1rm,bestSet:`${best.w} kg × ${best.r}`,unit:ex.unit});
+      });
+      return rows;
+    }
+    function drawProgress(){
+      const rows=progressData(progressExId);
+      drawLineChart(document.getElementById("chart-weight"),rows.map(r=>({x:r.label,y:r.topWeight})),{color:"#58A6E6",decimals:1});
+      drawLineChart(document.getElementById("chart-1rm"),rows.map(r=>({x:r.label,y:r.e1rm})),{color:"#87BFED",decimals:0});
+      const tbl=document.getElementById("prog-table");
+      if(rows.length===0){tbl.innerHTML=`<p class="muted">Noch keine Daten für diese Übung.</p>`;return;}
+      const last=rows.slice(-12).reverse();
+      tbl.innerHTML=`<table><thead><tr><th>Datum</th><th>Top-Gewicht</th><th>Bester Satz</th><th>e1RM</th></tr></thead>
+        <tbody>${last.map(r=>`<tr><td>${esc(r.date)}</td><td>${r.topWeight} kg</td><td>${esc(r.bestSet)}</td><td>${r.e1rm.toFixed(0)}</td></tr>`).join("")}</tbody></table>`;
+    }
+    function renderLibrary(){
+      let html=`<div class="note">Kurz & korrekt: Ausführung und trainierte Muskulatur. Exzentrik (Absenken) jeweils betont und kontrolliert.</div>`;
+      Object.keys(EXERCISES).forEach(id=>{
+        const ex=EXERCISES[id];const repTxt=ex.rep[0]===ex.rep[1]?`${ex.rep[0]}`:`${ex.rep[0]}–${ex.rep[1]}`;
+        const unit=ex.unit==="sec"?"Sek.":"Wdh.";
+        html+=`<div class="card"><div class="card-head"><h3>${esc(ex.name)}</h3><span class="pill">${ex.type==="compound"?"Mehrgelenk":"Isolation"}</span></div>
+          <div>${ex.muscles.map(m=>`<span class="pill muscle">${esc(m)}</span>`).join("")}</div>
+          <p>${esc(ex.desc)}</p><p class="muted">Zielbereich: ${repTxt} ${unit} · Pause ${formatRest(ex.rest)}</p></div>`;
+      });
+      view.innerHTML=html;
+    }
+    function renderData(){
+      const p=state.profile,s=state.settings;
+      view.innerHTML=`<h2>Trainingswoche</h2>
+        <div class="card"><label for="set-week">Aktuelle Woche im 8-Wochen-Zyklus</label>
+          <select id="set-week">${WEEK_SCHEME.map(w=>`<option value="${w.week}" ${w.week===s.currentWeek?"selected":""}>Woche ${w.week} – ${w.phase}</option>`).join("")}</select>
+          <div class="btn-row" style="margin-top:10px;"><button class="btn" id="week-minus">◀ Woche zurück</button><button class="btn" id="week-plus">Woche weiter ▶</button></div></div>
+        <h2>Einstellungen</h2>
+        <div class="card">
+          <label><input type="checkbox" id="set-sound" ${s.soundOn?"checked":""} style="width:auto;margin-right:8px;">Signalton am Timer-Ende</label>
+          <label><input type="checkbox" id="set-auto" ${s.autoStartTimer?"checked":""} style="width:auto;margin-right:8px;">Timer beim Abhaken automatisch starten</label></div>
+        <h2>Profil</h2>
+        <div class="card">
+          <label>Alter</label><input type="number" id="p-age" value="${p.age}">
+          <label>Geschlecht</label><input type="text" id="p-sex" value="${esc(p.sex)}">
+          <label>Fokus</label><input type="text" id="p-focus" value="${esc(p.focus)}">
+          <label>Einheiten pro Woche</label><input type="number" id="p-days" value="${p.daysPerWeek}">
+          <label>Minuten pro Einheit</label><input type="number" id="p-min" value="${p.sessionMinutes}">
+          <label>Trainingsort</label><input type="text" id="p-loc" value="${esc(p.location)}">
+          <label>Erfahrung</label><input type="text" id="p-exp" value="${esc(p.experience)}">
+          <button class="btn primary wide" id="p-save">Profil speichern</button></div>
+        <h2>Datensicherung (lokal, ohne Cloud)</h2>
+        <div class="card"><p class="muted">${state.sessions.length} gespeicherte Einheiten.</p>
+          <div class="btn-row"><button class="btn ok" id="export">⬇︎ Export (JSON)</button>
+            <button class="btn" id="import-btn">⬆︎ Import (JSON)</button>
+            <input type="file" id="import-file" accept="application/json" class="hidden"></div>
+          <button class="btn ghost wide" id="reset" style="margin-top:14px;color:#e88;">Alle Daten zurücksetzen</button></div>`;
+    }
+
+    /* Pausen-Timer */
+    const overlay=document.getElementById("timer-overlay");
+    const tDisplay=document.getElementById("timer-display");
+    let tRemaining=0,tInterval=null,audioCtx=null;
+    function fmtTime(sec){const m=Math.floor(sec/60),s=sec%60;return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+    function startTimer(seconds){tRemaining=seconds;overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");
+      tDisplay.classList.remove("flash");tDisplay.textContent=fmtTime(tRemaining);clearInterval(tInterval);
+      tInterval=setInterval(()=>{tRemaining--;tDisplay.textContent=fmtTime(Math.max(0,tRemaining));if(tRemaining<=0)finishTimer();},1000);}
+    function finishTimer(){clearInterval(tInterval);tInterval=null;tDisplay.classList.add("flash");
+      if(state.settings.soundOn)beep();if(navigator.vibrate)navigator.vibrate([200,120,200]);}
+    function stopTimer(){clearInterval(tInterval);tInterval=null;overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");}
+    function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      [0,0.18,0.36].forEach(o=>{const osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.frequency.value=880;
+        osc.connect(g);g.connect(audioCtx.destination);const t=audioCtx.currentTime+o;
+        g.gain.setValueAtTime(0.001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001,t+0.15);osc.start(t);osc.stop(t+0.16);});}catch(e){}}
+
+    /* Events */
+    document.querySelector(".tabbar").addEventListener("click",e=>{const tab=e.target.closest(".tab");if(tab)setRoute(tab.dataset.route);});
+    overlay.addEventListener("click",e=>{const adj=e.target.dataset.timer;if(adj){tRemaining=Math.max(1,tRemaining+parseInt(adj,10));tDisplay.textContent=fmtTime(tRemaining);}});
+    document.getElementById("timer-stop").addEventListener("click",stopTimer);
+    view.addEventListener("click",e=>{
+      const t=e.target;
+      if(t.dataset.day){if(draft&&draft.entries.some(en=>en.sets.some(s=>s.done))&&draft.day!==t.dataset.day){if(!confirm("Tag wechseln? Nicht gespeicherte Eingaben gehen verloren."))return;}startDraft(t.dataset.day);renderWorkout();return;}
+      if(t.dataset.chk){const[ei,si]=t.dataset.chk.split("-").map(Number);const set=draft.entries[ei].sets[si];set.done=!set.done;t.classList.toggle("done",set.done);t.textContent=set.done?"✓":"";if(set.done&&state.settings.autoStartTimer)startTimer(parseInt(t.dataset.rest,10)||90);return;}
+      if(t.id==="finish"){finishWorkout();return;}
+      if(t.id==="week-plus"){state.settings.currentWeek=(state.settings.currentWeek%8)+1;persist();renderData();refreshHeader();}
+      if(t.id==="week-minus"){state.settings.currentWeek=state.settings.currentWeek<=1?8:state.settings.currentWeek-1;persist();renderData();refreshHeader();}
+      if(t.id==="p-save"){saveProfile();}
+      if(t.id==="export"){exportState(state);}
+      if(t.id==="import-btn"){document.getElementById("import-file").click();}
+      if(t.id==="reset"){if(confirm("Wirklich ALLE lokalen Daten löschen? Vorher ggf. exportieren.")){state=defaultState();persist();draft=null;setRoute("data");}}
+    });
+    view.addEventListener("input",e=>{const t=e.target;
+      if(t.dataset.w){const[ei,si]=t.dataset.w.split("-").map(Number);draft.entries[ei].sets[si].weight=t.value===""?"":Number(t.value);}
+      if(t.dataset.r){const[ei,si]=t.dataset.r.split("-").map(Number);draft.entries[ei].sets[si].reps=t.value===""?"":Number(t.value);}});
+    view.addEventListener("change",e=>{const t=e.target;
+      if(t.id==="prog-ex"){progressExId=t.value;drawProgress();}
+      if(t.id==="set-week"){state.settings.currentWeek=Number(t.value);persist();refreshHeader();}
+      if(t.id==="set-sound"){state.settings.soundOn=t.checked;persist();}
+      if(t.id==="set-auto"){state.settings.autoStartTimer=t.checked;persist();}
+      if(t.id==="import-file"&&t.files&&t.files[0]){importStateFromFile(t.files[0]).then(im=>{state=im;persist();alert("Import erfolgreich.");setRoute("data");}).catch(()=>alert("Import fehlgeschlagen: keine gültige Sicherungsdatei."));}});
+    function saveProfile(){const g=id=>document.getElementById(id).value;
+      state.profile={age:Number(g("p-age"))||state.profile.age,sex:g("p-sex"),focus:g("p-focus"),
+        daysPerWeek:Number(g("p-days"))||state.profile.daysPerWeek,sessionMinutes:Number(g("p-min"))||state.profile.sessionMinutes,
+        location:g("p-loc"),experience:g("p-exp"),startDate:state.profile.startDate};
+      persist();alert("Profil gespeichert.");}
+    function finishWorkout(){
+      if(!draft.entries.some(e=>e.sets.some(s=>s.done))){alert("Noch keine Sätze abgehakt.");return;}
+      const clean={id:Date.now(),day:draft.day,date:new Date().toISOString(),weekNo:draft.weekNo,weekKey:isoWeekKey(),
+        entries:draft.entries.map(en=>({exId:en.exId,sets:en.sets.map(s=>({weight:s.weight===""?0:Number(s.weight),reps:s.reps===""?0:Number(s.reps),done:!!s.done}))}))};
+      state.sessions.push(clean);persist();draft=null;stopTimer();
+      alert("Einheit gespeichert! Vorschläge für nächstes Mal sind aktualisiert.");setRoute("plan");
+    }
+    if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("SW-Registrierung fehlgeschlagen:",err));});}
+    setRoute("plan");
+  })();
+  </script>
+</body>
+</html>
